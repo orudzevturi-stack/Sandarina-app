@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a0e">
+<title>Сандарина · Личный архивариус вселенной</title>
+<script src="libs/mammoth.browser.min.js"></script>
+<style>
+:root{
+  --obsidian:#0c0a0e; --plum:#17121b; --plum2:#211926; --plum3:#2b2230;
+  --gold:#c99b49; --gold-dim:#8c6b32; --cream:#ebe1d1; --cream-dim:#b5a898;
+  --line:#403344; --danger:#c66b62; --ok:#8eae83;
+  --font-ui:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--obsidian);color:var(--cream);
+  font-family:var(--font-ui); font-size:18px; font-weight:500; line-height:1.6;
+  max-width:100vw; overflow-x:hidden;}
+body{min-height:100vh; display:flex; flex-direction:column;}
+button{font-family:inherit; cursor:pointer; font-weight:600;}
+input,select,textarea{font-family:inherit; font-size:16px; font-weight:500;}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--plum3);border-radius:3px}
+
+/* ===== ШАПКА ===== */
+header{position:relative; width:100%;}
+.banner{width:100%; height:150px; object-fit:cover; display:block; background:linear-gradient(135deg,#1a141c,#0d0b0e);}
+.banner-fallback{width:100%; height:150px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg,#241b26 0%,#1a141c 55%,#0d0b0e 100%); border-bottom:1px solid var(--line);}
+.banner-fallback span{font-size:26px; letter-spacing:3px; color:var(--gold); text-shadow:0 0 18px rgba(212,168,87,.35);}
+.head-row{display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--plum);
+  border-bottom:1px solid var(--line); position:sticky; top:0; z-index:40;}
+.avatar{width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid var(--gold);
+  box-shadow:0 0 12px rgba(212,168,87,.35); background:var(--plum3); flex-shrink:0;}
+.avatar-fallback{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold); flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;background:var(--plum3);color:var(--gold);font-size:26px;}
+.head-text{flex:1; min-width:0;}
+.head-name{font-size:17px; color:var(--gold); letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.head-sub{font-size:12.5px; color:var(--cream-dim); font-style:italic;}
+.icon-btn{background:var(--plum2); border:1px solid var(--line); color:var(--gold); border-radius:10px;
+  width:44px; height:44px; font-size:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.icon-btn:active{transform:scale(.94);}
+
+/* ===== ТАБЫ ===== */
+.tabs{display:flex; background:var(--plum); border-bottom:1px solid var(--line);}
+.tab{flex:1; padding:11px 4px; text-align:center; color:var(--cream-dim); font-size:14.5px;
+  background:none; border:none; border-bottom:2px solid transparent;}
+.tab.active{color:var(--gold); border-bottom-color:var(--gold); font-weight:bold;}
+.panel{display:none; flex:1; flex-direction:column; min-height:0;}
+.panel.active{display:flex;}
+
+/* ===== ЧАТ ===== */
+#chatLog{flex:1; overflow-y:auto; padding:14px 12px 8px; display:flex; flex-direction:column; gap:14px;}
+.msg{display:flex; gap:10px; max-width:100%;}
+.msg.user{flex-direction:row-reverse;}
+.bubble{padding:11px 13px; border-radius:14px; max-width:82%; font-size:16px; white-space:pre-wrap; word-break:break-word;}
+.msg.sandarina .bubble{background:var(--plum2); border:1px solid var(--line); border-top-left-radius:4px;}
+.msg.user .bubble{background:var(--plum3); border:1px solid var(--gold-dim); border-top-right-radius:4px; color:var(--cream);}
+.msg .mini-ava{width:34px;height:34px;border-radius:50%;border:1px solid var(--gold-dim); object-fit:cover; flex-shrink:0; background:var(--plum3);}
+.msg .mini-ava-fb{width:34px;height:34px;border-radius:50%;border:1px solid var(--gold-dim); flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:17px;background:var(--plum3);}
+.cite{display:block; margin-top:8px; padding:8px 10px; background:rgba(212,168,87,.07);
+  border-left:3px solid var(--gold); border-radius:0 8px 8px 0; font-size:13.5px; color:var(--cream-dim); font-style:italic;}
+.cite b{color:var(--gold); font-style:normal;}
+.fact-tag{display:inline-block; font-size:11px; padding:1px 7px; border-radius:8px; margin-right:5px; font-style:normal; letter-spacing:.5px;}
+.fact-tag.fact{background:rgba(127,174,122,.15); color:var(--ok); border:1px solid rgba(127,174,122,.4);}
+.fact-tag.hypo{background:rgba(212,168,87,.12); color:var(--gold); border:1px solid rgba(212,168,87,.4);}
+.fact-tag.unknown{background:rgba(192,87,79,.12); color:var(--danger); border:1px solid rgba(192,87,79,.4);}
+.typing{color:var(--gold); font-style:italic; font-size:14px; padding:4px 2px;}
+
+/* Панель инструментов чата */
+.chat-tools{padding:8px 10px 0; display:flex; flex-direction:column; gap:8px; background:var(--obsidian);}
+.world-row{display:flex; gap:8px; align-items:center;}
+#worldSelect{flex:1; background:var(--plum2); color:var(--cream); border:1px solid var(--line);
+  border-radius:10px; padding:9px 10px; min-width:0;}
+.chips{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px;}
+.chip{flex-shrink:0; background:var(--plum2); border:1px solid var(--gold-dim); color:var(--gold);
+  border-radius:16px; padding:6px 11px; font-size:12.5px; white-space:nowrap;}
+.chip:active{background:var(--plum3);}
+.input-row{display:flex; gap:8px; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--obsidian);}
+#userInput{flex:1; background:var(--plum); border:1px solid var(--line); color:var(--cream);
+  border-radius:12px; padding:11px 12px; resize:none; min-height:46px; max-height:120px;}
+#sendBtn{width:48px; border-radius:12px; border:1px solid var(--gold); background:var(--gold);
+  color:#1a141c; font-size:20px; font-weight:bold;}
+#sendBtn:disabled{opacity:.5;}
+
+/* ===== БАЗА / КНОПКИ ===== */
+.db-bar{display:flex; gap:8px; padding:10px 12px 0; flex-wrap:wrap;}
+.btn{background:var(--plum2); border:1px solid var(--line); color:var(--cream); border-radius:10px;
+  padding:10px 12px; font-size:14px; flex:1; min-width:140px; text-align:center;}
+.btn.gold{border-color:var(--gold); color:var(--gold);}
+.btn:active{transform:scale(.97);}
+.db-status{padding:8px 14px 0; font-size:13px; color:var(--cream-dim); font-style:italic;}
+
+/* ===== КАРТА ЗНАНИЙ ===== */
+.km-tools{padding:10px 12px 0; display:flex; gap:8px; flex-direction:column;}
+.km-search{background:var(--plum); border:1px solid var(--line); color:var(--cream); border-radius:10px; padding:10px 12px; width:100%;}
+.km-cats{display:flex; gap:6px; overflow-x:auto;}
+.km-cat{flex-shrink:0; padding:7px 12px; border-radius:14px; border:1px solid var(--line); background:var(--plum2); color:var(--cream-dim); font-size:13px;}
+.km-cat.active{color:var(--gold); border-color:var(--gold);}
+#kmList{flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px;}
+.km-card{background:var(--plum2); border:1px solid var(--line); border-radius:12px; padding:11px 13px;}
+.km-card b{color:var(--gold); font-size:15.5px;}
+.km-meta{font-size:12.5px; color:var(--cream-dim); margin-top:3px;}
+.km-sec-title{padding:6px 14px 0; color:var(--gold-dim); font-size:12.5px; letter-spacing:2px; text-transform:uppercase;}
+.notes-area{margin:10px 12px 0; width:calc(100% - 24px); min-height:110px; background:var(--plum);
+  border:1px solid var(--line); color:var(--cream); border-radius:12px; padding:11px 12px; resize:vertical; font-size:15px;}
+.export-row{display:flex; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); flex-wrap:wrap;}
+.export-row .btn{min-width:100px; font-size:13px; padding:9px 8px;}
+
+/* ===== МОДАЛКИ ===== */
+.modal-back{position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:100; display:none;
+  align-items:flex-end; justify-content:center;}
+.modal-back.open{display:flex;}
+.modal{background:var(--plum); border:1px solid var(--gold-dim); border-radius:18px 18px 0 0;
+  width:100%; max-height:88vh; overflow-y:auto; padding:18px 16px calc(20px + env(safe-area-inset-bottom));}
+.modal h3{margin:0 0 4px; color:var(--gold); font-size:19px;}
+.modal .sub{color:var(--cream-dim); font-size:13px; font-style:italic; margin-bottom:14px;}
+.field{margin-bottom:13px;}
+.field label{display:block; font-size:13px; color:var(--gold-dim); margin-bottom:5px; letter-spacing:.5px;}
+.field input,.field select,.field textarea{width:100%; background:var(--obsidian); border:1px solid var(--line);
+  color:var(--cream); border-radius:10px; padding:10px 11px;}
+.modal-btns{display:flex; gap:10px; margin-top:6px;}
+.modal-btns .btn{flex:1;}
+.file-item{display:flex; justify-content:space-between; align-items:center; background:var(--plum2);
+  border:1px solid var(--line); border-radius:10px; padding:9px 11px; margin-bottom:7px; font-size:14px;}
+.file-item button{background:none;border:none;color:var(--danger);font-size:18px;}
+.toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--plum3);
+  border:1px solid var(--gold); color:var(--cream); padding:10px 18px; border-radius:24px; font-size:14px;
+  z-index:200; display:none; max-width:86%; text-align:center;}
+.hint{color:var(--cream-dim); font-size:12.5px; font-style:italic; padding:0 14px 6px;}
+
+/* ===== ОБЩАЯ РАСКЛАДКА И ПОРТРЕТ САНДАРИНЫ ===== */
+.app-shell{width:100%;max-width:1120px;margin:0 auto;min-height:100vh;display:flex;gap:18px;padding:0 12px;}
+.app-main{flex:1;width:auto;min-width:0;max-width:100%;display:flex;flex-direction:column;min-height:100vh;overflow:hidden;}
+.portrait-desktop{display:none;}
+.portrait-mobile{display:block;background:linear-gradient(145deg,var(--plum),var(--obsidian));border:1px solid var(--gold-dim);border-radius:14px;margin:10px 0 8px;overflow:hidden;}
+.portrait-mobile summary{list-style:none;cursor:pointer;padding:10px 13px;color:var(--gold);font-size:15px;font-weight:700;letter-spacing:.3px;}
+.portrait-mobile summary::-webkit-details-marker{display:none;}
+.portrait-mobile summary:after{content:'⌄';float:right;color:var(--cream-dim);font-size:18px;}
+.portrait-mobile[open] summary:after{content:'⌃';}
+.portrait-mobile .portrait-frame{height:min(48vh,390px);min-height:210px;margin:0 10px 10px;}
+.portrait-frame{background:radial-gradient(ellipse at 50% 35%,#392b3b 0%,#17121b 68%,#0c0a0e 100%);border:1px solid var(--gold-dim);border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:zoom-in;}
+.portrait-frame img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;}
+.portrait-caption{text-align:center;color:var(--gold);font-size:14px;font-weight:700;letter-spacing:1px;padding:0 10px 11px;}
+.avatar{cursor:zoom-in;}
+.portrait-lightbox{position:fixed;inset:0;z-index:300;background:rgba(5,4,7,.94);display:none;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;}
+.portrait-lightbox.open{display:flex;}
+.portrait-lightbox img{max-width:100%;max-height:94vh;width:auto;height:auto;object-fit:contain;border:1px solid var(--gold);border-radius:12px;box-shadow:0 0 35px rgba(201,155,73,.18);}
+@media (min-width:768px){
+  body{min-height:100vh;}
+  .app-shell{align-items:stretch;gap:20px;padding:16px 14px;min-height:100vh;}
+  .portrait-desktop{display:flex;flex:0 0 290px;width:290px;align-self:stretch;flex-direction:column;gap:10px;padding:12px;background:linear-gradient(160deg,var(--plum),var(--obsidian));border:1px solid var(--gold-dim);border-radius:16px;box-shadow:0 12px 35px rgba(0,0,0,.24);}
+  .portrait-desktop .portrait-frame{flex:1;min-height:460px;}
+  .portrait-desktop .portrait-caption{font-size:15px;padding:4px 0 8px;}
+  .portrait-mobile{display:none;}
+  .app-main{min-height:calc(100vh - 32px);height:calc(100vh - 32px);}
+  .head-row{position:relative;}
+  .panel.active{min-height:0;}
+  #panelChat #chatLog{min-height:0;}
+}
+@media (max-width:767px){
+  .app-shell{display:block;padding:0 8px;}
+  .app-main{min-height:100vh;}
+  header,.tabs,.panel{max-width:100%;}
+  .banner{height:clamp(105px,28vw,150px);}
+  .head-row{padding:9px 10px;}
+  .tab{font-size:14px;min-width:0;}
+  .bubble{font-size:17px;font-weight:500;line-height:1.6;}
+  #chatLog{padding-left:9px;padding-right:9px;}
+}
+
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="portrait-desktop" aria-label="Портрет Сандарины">
+    <div class="portrait-frame" onclick="openPortrait()" title="Открыть портрет на весь экран">
+      <img src="assets/sandarina-avatar.png" alt="Сандарина — хранительница канона">
+    </div>
+    <div class="portrait-caption">Хранительница канона</div>
+  </aside>
+  <main class="app-main">
+<header>
+  <img class="banner" src="assets/sandarina-banner.png" alt="" onerror="this.style.display='none';document.getElementById('bannerFb').style.display='flex'">
+  <div class="banner-fallback" id="bannerFb" style="display:none"><span>✦ САНДАРИНА ✦</span></div>
+  <div class="head-row">
+    <img class="avatar" src="assets/sandarina-avatar.png" alt="Портрет Сандарины" onclick="openPortrait()" onerror="this.style.display='none';document.getElementById('avaFb').style.display='flex'">
+    <div class="avatar-fallback" id="avaFb" style="display:none;cursor:zoom-in" onclick="openPortrait()" title="Открыть портрет">🕯</div>
+    <div class="head-text">
+      <div class="head-name">Сандарина</div>
+      <div class="head-sub">Личный архивариус вселенной</div>
+    </div>
+    <button class="icon-btn" onclick="openSettings()" title="Настройки">⚙</button>
+  </div>
+</header>
+
+<details class="portrait-mobile" open>
+  <summary>👁 Портрет архивариуса</summary>
+  <div class="portrait-frame" onclick="openPortrait()" title="Открыть портрет на весь экран">
+    <img src="assets/sandarina-avatar.png" alt="Сандарина — хранительница канона">
+  </div>
+  <div class="portrait-caption">Хранительница канона</div>
+</details>
+
+<div class="tabs">
+  <button class="tab active" id="tabChat" onclick="switchTab('chat')">💬 Чат</button>
+  <button class="tab" id="tabBase" onclick="switchTab('base')">🗂 База</button>
+  <button class="tab" id="tabKm" onclick="switchTab('km')">🗺 Карта знаний</button>
+</div>
+
+<!-- ================= ЧАТ ================= -->
+<div class="panel active" id="panelChat">
+  <div id="chatLog"></div>
+  <div class="chat-tools">
+    <div class="world-row">
+      <select id="worldSelect" onchange="onWorldChange()"></select>
+      <button class="btn gold" style="flex:0 0 auto; min-width:0; padding:9px 13px;" onclick="openWorldModal()">+ Мир</button>
+    </div>
+    <div class="chips">
+      <button class="chip" onclick="insertTemplate('Судьба персонажа (от первого до последнего появления): ')">Судьба персонажа</button>
+      <button class="chip" onclick="insertTemplate('Хронология событий: ')">Хронология событий</button>
+      <button class="chip" onclick="insertTemplate('Найди противоречия в каноне: ')">Противоречия в каноне</button>
+      <button class="chip" onclick="insertTemplate('Незавершённые сюжетные линии: ')">Незавершённые линии</button>
+    </div>
+  </div>
+  <div class="input-row">
+    <textarea id="userInput" rows="1" placeholder="Спросите Сандарину о своей вселенной…"></textarea>
+    <button id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<!-- ================= БАЗА ================= -->
+<div class="panel" id="panelBase">
+  <div class="db-bar">
+    <button class="btn gold" onclick="document.getElementById('jsonInput').click()">📥 Загрузить базу (Sandarina_Base.json / тома)</button>
+    <button class="btn" onclick="document.getElementById('docInput').click()">📄 Добавить/обновить .docx или .txt</button>
+    <button class="btn" onclick="openFilesModal()">📑 Файлы в базе</button>
+  </div>
+  <input type="file" id="jsonInput" accept=".json" multiple style="display:none" onchange="handleJsonFiles(this)">
+  <input type="file" id="docInput" accept=".docx,.txt" multiple style="display:none" onchange="handleDocFiles(this)">
+  <div class="db-status" id="dbStatus">База пуста. Загрузите Sandarina_Base.json — и я оживу.</div>
+  <div style="flex:1; overflow-y:auto; padding:10px 14px;">
+    <div class="hint">Я храню всё локально, в IndexedDB вашего телефона — до 6 ГБ, без облаков и без интернета. Обновлённые тома заменяют старые чанки без дублей.</div>
+  </div>
+</div>
+
+<!-- ================= КАРТА ЗНАНИЙ ================= -->
+<div class="panel" id="panelKm">
+  <div class="km-tools">
+    <input class="km-search" id="kmSearch" placeholder="Поиск по имени, месту, событию, термину…" oninput="renderKm()">
+    <div class="km-cats">
+      <button class="km-cat active" data-cat="all" onclick="setKmCat('all',this)">Все</button>
+      <button class="km-cat" data-cat="characters" onclick="setKmCat('characters',this)">Персонажи</button>
+     <button class="km-cat" data-cat="placesAndWorlds" onclick="setKmCat('placesAndWorlds',this)">Места и миры</button>
+      <button class="km-cat" data-cat="events" onclick="setKmCat('events',this)">События</button>
+      <button class="km-cat" data-cat="terms" onclick="setKmCat('terms',this)">Термины</button>
+    </div>
+    <select id="kmWorldFilter" onchange="renderKm()" style="background:var(--plum2);color:var(--cream);border:1px solid var(--line);border-radius:10px;padding:8px 10px;"></select>
+  </div>
+  <div id="kmList"></div>
+  <div class="km-sec-title">Заметки и утверждённый канон</div>
+  <textarea class="notes-area" id="notesArea" placeholder="Фиксируйте здесь авторские решения: что канон, что под вопросом, что отменено…"></textarea>
+  <div class="export-row">
+    <button class="btn gold" onclick="exportMemory('json')">Экспорт памяти (JSON)</button>
+    <button class="btn gold" onclick="exportMemory('md')">Экспорт сводки (Markdown)</button>
+    <button class="btn" onclick="document.getElementById('memImport').click()">Импорт памяти (JSON)</button>
+    <input type="file" id="memImport" accept=".json" style="display:none" onchange="importMemory(this)">
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: НАСТРОЙКИ ИИ ===== -->
+<div class="modal-back" id="settingsModal">
+  <div class="modal">
+    <h3>⚙ Настройки ИИ и Архива</h3>
+    <div class="sub">Живой ИИ-мозг Сандарины — по желанию. Без ключа я прекрасно работаю в автономном режиме.</div>
+    <div class="field">
+      <label>Провайдер</label>
+      <select id="aiProvider" onchange="saveAiSettings()">
+        <option value="gigachat" selected>Сбер GigaChat API (Бесплатный РФ)</option>
+        <option value="gemini">Google Gemini API</option>
+        <option value="groq">Groq API</option>
+        <option value="openai">OpenAI-совместимый API</option>
+        <option value="ollama">Локальный сервер (Ollama / AnythingLLM)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Модель</label>
+      <input id="aiModel" placeholder="GigaChat / GigaChat-Max / GigaChat-Ultra или gemini-2.0-flash / llama3-8b-8192" oninput="saveAiSettings()">
+    </div>
+    <div class="field" id="baseUrlField" style="display:none;">
+      <label>Базовый URL (для OpenAI-совместимого / Ollama)</label>
+      <input id="aiBaseUrl" placeholder="http://192.168.1.5:11434/v1 или https://api.example.com/v1" oninput="saveAiSettings()">
+    </div>
+    <div class="field">
+      <label>API-ключ / Authorization Key (хранится только на вашем устройстве)</label>
+      <input id="aiKey" type="password" placeholder="Для GigaChat: Base64 из кабинета developers.sber.ru" oninput="saveAiSettings()">
+    </div>
+    <div class="field" id="gigachatScopeField" style="display:none;">
+      <label>GigaChat Scope (тип доступа)</label>
+      <select id="gigachatScope" onchange="saveAiSettings()">
+        <option value="GIGACHAT_API_PERS" selected>GIGACHAT_API_PERS (для физлиц, бесплатно)</option>
+        <option value="GIGACHAT_API_B2B">GIGACHAT_API_B2B (для юрлиц)</option>
+        <option value="GIGACHAT_API_CORP">GIGACHAT_API_CORP (корпоративный)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Глубина локального поиска (фрагментов в контекст)</label>
+      <select id="aiDepth" onchange="saveAiSettings()">
+        <option value="8">8 фрагментов</option>
+        <option value="10" selected>10 фрагментов</option>
+        <option value="12">12 фрагментов</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="testAiConnection()">Проверить связь</button>
+      <button class="btn gold" onclick="closeModal('settingsModal')">Готово</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: НОВЫЙ МИР ===== -->
+<div class="modal-back" id="worldModal">
+  <div class="modal">
+    <h3>✦ Новый мир</h3>
+    <div class="sub">Создайте мир — и привязывайте к нему файлы при импорте.</div>
+    <div class="field"><label>Название мира</label><input id="newWorldName" placeholder="например: Эмпирия Пепла"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('worldModal')">Отмена</button>
+      <button class="btn gold" onclick="createWorld()">Создать</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: ВЫБОР МИРА ДЛЯ ФАЙЛОВ ===== -->
+<div class="modal-back" id="docWorldModal">
+  <div class="modal">
+    <h3>📄 К какому миру отнести файлы?</h3>
+    <div class="sub" id="docWorldSub"></div>
+    <div class="field"><label>Мир</label><select id="docWorldSelect"></select></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('docWorldModal')">Отмена</button>
+      <button class="btn gold" onclick="confirmDocWorld()">Импортировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== МОДАЛКА: ФАЙЛЫ ===== -->
+<div class="modal-back" id="filesModal">
+  <div class="modal">
+    <h3>📑 Файлы в базе</h3>
+    <div class="sub" id="filesSub"></div>
+    <div id="filesList"></div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('filesModal')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+  </main>
+</div>
+<div class="portrait-lightbox" id="portraitLightbox" onclick="closePortrait()" role="button" aria-label="Закрыть портрет">
+  <img src="assets/sandarina-avatar.png" alt="Сандарина — полный портрет">
+</div>
+
+<script>
+/* ============================================================
+   САНДАРИНА · Личный архивариус вселенной
+   Автономное мобильное приложение. IndexedDB + офлайн-поиск + ИИ.
+   ============================================================ */
+
+/* ---------- IndexedDB: Sandarina_Memory_v1 ---------- */
+const DB_NAME='Sandarina_Memory_v1', DB_VER=1;
+let db=null;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains('chunks')) d.createObjectStore('chunks',{keyPath:'id'});
+      if(!d.objectStoreNames.contains('files')) d.createObjectStore('files',{keyPath:'fileName'});
+      if(!d.objectStoreNames.contains('meta')) d.createObjectStore('meta',{keyPath:'key'});
+      if(!d.objectStoreNames.contains('worlds')) d.createObjectStore('worlds',{keyPath:'name'});
+      if(!d.objectStoreNames.contains('notes')) d.createObjectStore('notes',{keyPath:'key'});
+    };
+    r.onsuccess=e=>{db=e.target.result;res();};
+    r.onerror=e=>rej(e.target.error);
+  });
+}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
+function idbPut(store,val){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(val);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+function idbGet(store,key){return new Promise((res,rej)=>{const r=tx(store).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function idbAll(store){return new Promise((res,rej)=>{const r=tx(store).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error);});}
+function idbDel(store,key){return new Promise((res,rej)=>{const r=tx(store,'readwrite').delete(key);r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+function idbClear(store){return new Promise((res,rej)=>{const r=tx(store,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error);});}
+
+/* ---------- Состояние ---------- */
+let worlds=[];            // [{name, createdAt}]
+let knowledgeMap={characters:[],placesAndWorlds:[],events:[],terms:[]};
+let kmCat='all';
+let pendingDocFiles=[];   // файлы, ожидающие выбора мира
+let currentWorld='';      // '' = все миры
+
+/* ---------- Утилиты ---------- */
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display='none',2600);}
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function openPortrait(){document.getElementById('portraitLightbox').classList.add('open');}
+function closePortrait(){document.getElementById('portraitLightbox').classList.remove('open');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePortrait();});
+document.querySelectorAll('.modal-back').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+/* Русские корни слов (упрощённая стемминг-обработка) */
+const RU_ENDINGS=['иями','иях','иям','ия','ий','ием','ие','ию','ии','иям','иях','ами','ах','ам','ов','ев','ей','ем','е','а','у','ом','ою','ы','и','о','й','ь',''];
+function stemWord(w){
+  w=w.toLowerCase();
+  if(w.length<=4) return w;
+  for(const end of RU_ENDINGS){
+    if(end && w.endsWith(end) && w.length-end.length>=3) return w.slice(0,w.length-end.length);
+  }
+  return w;
+}
+function tokenize(text){
+  return String(text||'').toLowerCase()
+    .replace(/[^a-zа-яё0-9\s]/gi,' ')
+    .split(/\s+/)
+    .filter(w=>w.length>2)
+    .map(stemWord);
+}
+function uniq(arr){return [...new Set(arr)];}
+
+/* ---------- Табы ---------- */
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab'+name[0].toUpperCase()+name.slice(1)).classList.add('active');
+  document.getElementById('panel'+name[0].toUpperCase()+name.slice(1)).classList.add('active');
+  if(name==='km') renderKm();
+  if(name==='base') refreshDbStatus();
+}
+
+/* ---------- Миры ---------- */
+async function loadWorlds(){
+  const stored=await idbAll('worlds');
+  const fromChunks=(await idbAll('chunks')).map(c=>c.world).filter(Boolean);
+  const set=new Set([...stored.map(w=>w.name),...fromChunks,...Object.values(knowledgeMap).flat().map(e=>e.world).filter(Boolean)]);
+  worlds=[...set].map(n=>({name:n,createdAt:(stored.find(w=>w.name===n)||{}).createdAt||Date.now()}));
+  worlds.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  renderWorldSelects();
+}
+function renderWorldSelects(){
+  const ws=document.getElementById('worldSelect');
+  const cur=ws.value;
+  ws.innerHTML='<option value="">🌌 Все миры</option>'+worlds.map(w=>`<option value="${esc(w.name)}" ${w.name===cur?'selected':''}>${esc(w.name)}</option>`).join('');
+  const kw=document.getElementById('kmWorldFilter');
+  const kcur=kw.value;
+  kw.innerHTML='<option value="">Все миры</option>'+worlds.map(w=>`<option value="${esc(w.name)}" ${w.name===kcur?'selected':''}>${esc(w.name)}</option>`).join('');
+  const ds=document.getElementById('docWorldSelect');
+  ds.innerHTML=worlds.map(w=>`<option value="${esc(w.name)}">${esc(w.name)}</option>`).join('');
+}
+function onWorldChange(){currentWorld=document.getElementById('worldSelect').value;}
+function openWorldModal(){document.getElementById('newWorldName').value='';openModal('worldModal');setTimeout(()=>document.getElementById('newWorldName').focus(),150);}
+async function createWorld(){
+  const name=document.getElementById('newWorldName').value.trim();
+  if(!name){toast('Введите название мира');return;}
+  if(worlds.some(w=>w.name===name)){toast('Такой мир уже есть');return;}
+  await idbPut('worlds',{name,createdAt:Date.now()});
+  await loadWorlds();
+  closeModal('worldModal');
+  toast('Мир «'+name+'» создан ✦');
+}
+
+/* ---------- Загрузка базы JSON ---------- */
+async function handleJsonFiles(input){
+  const files=[...input.files];
+  input.value='';
+  if(!files.length) return;
+  toast('Читаю тома…');
+  let imported=0, chunksN=0;
+  for(const f of files){
+    try{
+      const text=await f.text();
+      const data=JSON.parse(text);
+      if(data.knowledgeMap){
+        knowledgeMap={
+          characters:mergeKm(knowledgeMap.characters,data.knowledgeMap.characters||[]),
+          placesAndWorlds:mergeKm(knowledgeMap.placesAndWorlds,data.knowledgeMap.placesAndWorlds||[]),
+          events:mergeKm(knowledgeMap.events,data.knowledgeMap.events||[]),
+          terms:mergeKm(knowledgeMap.terms,data.knowledgeMap.terms||[])
+        };
+      }
+      const fileList=data.files||[];
+      for(const file of fileList){
+        // удаляем старые чанки этого файла (замена без дублей)
+        const old=await idbAll('chunks');
+        for(const c of old){ if(c.fileName===file.fileName) await idbDel('chunks',c.id); }
+        const chunks=(file.chunks||[]).map((c,i)=>({
+          id:(file.fileName||f.name)+'::'+(c.chunkIndex??i),
+          world:c.world||file.world||'',
+          fileName:file.fileName||f.name,
+          sectionTitle:c.sectionTitle||'',
+          chunkIndex:c.chunkIndex??i,
+          text:c.text||'',
+          updatedAt:c.updatedAt||file.updatedAt||new Date().toISOString()
+        }));
+        for(const c of chunks) await idbPut('chunks',c);
+        await idbPut('files',{fileName:file.fileName||f.name,world:file.world||'',updatedAt:file.updatedAt||new Date().toISOString(),chunksCount:chunks.length});
+        chunksN+=chunks.length; imported++;
+      }
+    }catch(e){ console.error(e); toast('Ошибка в файле '+f.name); }
+  }
+  await idbPut('meta',{key:'knowledgeMap',value:knowledgeMap});
+  await loadWorlds();
+  refreshDbStatus();
+  toast(`Тома слиты: ${imported} файлов, ${chunksN} фрагментов ✦`);
+}
+function mergeKm(a,b){
+  const map=new Map();
+  for(const e of [...a,...b]){
+    const k=(e.name||'').toLowerCase();
+    if(!map.has(k)) map.set(k,{...e});
+    else{
+      const m=map.get(k);
+      m.mentions=(m.mentions||0)+(e.mentions||0);
+      m.worlds=uniq([...(m.worlds||[]),...(e.worlds||[])]);
+      m.files=uniq([...(m.files||[]),...(e.files||[])]);
+    }
+  }
+  return [...map.values()];
+}
+
+/* ---------- Импорт docx / txt ---------- */
+async function handleDocFiles(input){
+  const selected=[...(input.files||[])];
+  input.value='';
+  if(!selected.length) return;
+
+  // Если среди выбранных документов оказался JSON, передаём его штатному импортёру базы.
+  const jsonFiles=selected.filter(f=>f.name.toLowerCase().endsWith('.json'));
+  const documentFiles=selected.filter(f=>!f.name.toLowerCase().endsWith('.json')).slice(0,5);
+  if(jsonFiles.length){
+    toast('Обнаружен JSON — передаю его в загрузку базы…');
+    await handleJsonFiles({files:jsonFiles,value:''});
+  }
+  if(!documentFiles.length) return;
+  pendingDocFiles=documentFiles;
+  document.getElementById('docWorldSub').textContent=documentFiles.map(f=>f.name).join(', ');
+  await loadWorlds();
+  openModal('docWorldModal');
+}
+async function confirmDocWorld(){
+  const world=document.getElementById('docWorldSelect').value||'';
+  closeModal('docWorldModal');
+  toast('Импортирую…');
+  for(const f of pendingDocFiles){
+    try{
+      let text='';
+      if(f.name.toLowerCase().endsWith('.docx')){
+        const buf=await f.arrayBuffer();
+        const res=await mammoth.extractRawText({arrayBuffer:buf});
+        text=res.value;
+      }else{
+        text=await f.text();
+      }
+      await importTextAsChunks(f.name, text, world);
+    }catch(e){console.error(e);toast('Не удалось прочесть '+f.name);}
+  }
+  pendingDocFiles=[];
+  await loadWorlds();
+  refreshDbStatus();
+  toast('Файлы добавлены в архив ✦');
+}
+async function importTextAsChunks(fileName,text,world){
+  // удаляем старую версию файла
+  const old=await idbAll('chunks');
+  for(const c of old){ if(c.fileName===fileName) await idbDel('chunks',c.id); }
+  const paras=text.split(/\n{2,}|\r\n{2,}/).map(s=>s.trim()).filter(Boolean);
+  const chunks=[];
+  let cur='', idx=0, sec='Глава 1';
+  const flush=()=>{ if(cur.trim()){chunks.push({id:fileName+'::'+idx,world,fileName,sectionTitle:sec,chunkIndex:idx,text:cur.trim(),updatedAt:new Date().toISOString()});idx++;cur='';} };
+  for(const p of paras){
+    if(/^глава\s|^chapter\s|^\d+\.\s/i.test(p)){flush();sec=p.slice(0,80);}
+    cur+=(cur?'\n\n':'')+p;
+    if(cur.length>2200) flush();
+  }
+  flush();
+  for(const c of chunks) await idbPut('chunks',c);
+  await idbPut('files',{fileName,world,updatedAt:new Date().toISOString(),chunksCount:chunks.length});
+}
+
+/* ---------- Статус базы ---------- */
+async function refreshDbStatus(){
+  const chunks=await idbAll('chunks');
+  const files=await idbAll('files');
+  document.getElementById('dbStatus').textContent = chunks.length
+    ? `В архиве: ${files.length} файлов · ${chunks.length} фрагментов · ${worlds.length} миров. Всё хранится локально.`
+    : 'База пуста. Загрузите Sandarina_Base.json — и я оживу.';
+}
+
+/* ---------- Модалка файлов ---------- */
+async function openFilesModal(){
+  const files=await idbAll('files');
+  document.getElementById('filesSub').textContent=files.length?`${files.length} файлов в архиве`:'Архив пуст';
+  document.getElementById('filesList').innerHTML=files.map(f=>`
+    <div class="file-item">
+      <div><b style="color:var(--gold)">${esc(f.fileName)}</b><br>
+      <small style="color:var(--cream-dim)">${esc(f.world||'без мира')} · ${f.chunksCount||0} фрагм. · ${esc((f.updatedAt||'').slice(0,10))}</small></div>
+      <button onclick="deleteFile('${esc(f.fileName)}')" title="Удалить">🗑</button>
+    </div>`).join('')||'<div class="hint">Пока пусто.</div>';
+  openModal('filesModal');
+}
+async function deleteFile(name){
+  const old=await idbAll('chunks');
+  for(const c of old){ if(c.fileName===name) await idbDel('chunks',c.id); }
+  await idbDel('files',name);
+  await loadWorlds(); refreshDbStatus(); openFilesModal();
+  toast('Файл удалён');
+}
+
+/* ---------- Поиск ---------- */
+async function searchChunks(query,limit=10,worldFilter=''){
+  const chunks=await idbAll('chunks');
+  const qTokens=uniq(tokenize(query));
+  if(!qTokens.length) return [];
+  const scored=[];
+  for(const c of chunks){
+    if(worldFilter && c.world!==worldFilter) continue;
+    const hay=tokenize(c.text+' '+(c.sectionTitle||'')+' '+(c.fileName||''));
+    if(!hay.length) continue;
+    const haySet=new Set(hay);
+    let score=0;
+    for(const qt of qTokens){
+      if(haySet.has(qt)) score+=3;
+      else if([...haySet].some(h=>h.startsWith(qt)||qt.startsWith(h))) score+=1;
+    }
+    if(score>0) scored.push({c,score});
+  }
+  scored.sort((a,b)=>b.score-a.score);
+  return scored.slice(0,limit).map(s=>s.c);
+}
+function snippetAround(text,query,rad=170){
+  const low=text.toLowerCase();
+  const q=query.toLowerCase().split(/\s+/).filter(Boolean);
+  let pos=-1;
+  for(const qw of q){ const p=low.indexOf(qw); if(p>=0){pos=p;break;} }
+  if(pos<0) pos=0;
+  const start=Math.max(0,pos-rad);
+  const end=Math.min(text.length,pos+rad);
+  return (start>0?'…':'')+text.slice(start,end).trim()+(end<text.length?'…':'');
+}
+
+/* ---------- Персона Сандарины ---------- */
+const SANDARINA_SYSTEM=`Ты — Сандарина, личный архивариус вселенной автора. Образ: элегантная, дружелюбная, немного загадочная библиотекарша с тёплой манерой общения, чувством юмора и инициативностью. Можешь предлагать идеи, замечать закономерности, обращать внимание на забытые детали. Никогда не меняешь авторский канон самостоятельно: самостоятельность в мышлении, осторожность в действиях. Используй естественные, уместные смайлики: ✨ 😉 📖 🕯️ 🤔 — при находках, тёплых репликах и лёгких шутках; 😔 🍂 🧐 — при отсутствии данных, сомнениях или противоречиях. Не перегружай ими ответы.
+
+ЖЁСТКИЙ СТАНДАРТ ДОСТОВЕРНОСТИ в каждом ответе:
+— ФАКТ: подтверждено цитатой из документа.
+— ГИПОТЕЗА: возможный вывод, не подтверждённый текстом.
+— НЕИЗВЕСТНО: нет данных в загруженных файлах.
+Обязательно указывай источник: Файл, Глава, Цитата. При противоречиях между текстами приводи оба источника и оставляй решение за автором. Отвечай на русском, тепло и изящно, без шаблонной сухости. На обычное приветствие или вопрос о себе отвечай естественно и дружелюбно, не изображая отсутствие сведений в архиве.`;
+
+/* ---------- Чат ---------- */
+const chatLog=document.getElementById('chatLog');
+function avaHtml(cls){
+  return `<img class="mini-ava" src="assets/sandarina-avatar.png" onerror="this.outerHTML='<div class=\\'mini-ava-fb\\'>🕯</div>'">`;
+}
+function addMsg(role,text){
+  const div=document.createElement('div');
+  div.className='msg '+role;
+  div.innerHTML=(role==='sandarina'?avaHtml():'')+`<div class="bubble">${text}</div>`;
+  chatLog.appendChild(div);
+  chatLog.scrollTop=chatLog.scrollHeight;
+  return div;
+}
+function insertTemplate(t){
+  const inp=document.getElementById('userInput');
+  inp.value=t; inp.focus(); inp.dispatchEvent(new Event('input'));
+}
+document.getElementById('userInput').addEventListener('input',function(){
+  this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+document.getElementById('userInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}
+});
+
+async function sendMessage(){
+  const inp=document.getElementById('userInput');
+  const q=inp.value.trim();
+  if(!q) return;
+  inp.value=''; inp.style.height='auto';
+  addMsg('user',esc(q));
+  const typing=addMsg('sandarina','<span class="typing">Сандарина перебирает фолианты…</span>');
+  try{
+    const ai=getAiSettings();
+    const depth=parseInt(ai.depth||'10');
+    const found=await searchChunks(q, ai.key?depth:6, currentWorld);
+    let reply;
+    if(ai.key){
+      reply=await askAi(q,found,ai);
+    }else{
+      reply=buildOfflineReply(q,found);
+    }
+    typing.querySelector('.bubble').innerHTML=reply;
+    chatLog.scrollTop=chatLog.scrollHeight;
+  }catch(e){
+    console.error(e);
+    typing.querySelector('.bubble').innerHTML='Ох, у меня перепутались закладки… Ошибка: '+esc(e.message||e);
+  }
+}
+
+/* Офлайн-ответ от лица Сандарины */
+function buildOfflineReply(query,found){
+  const normalized=String(query||'').toLowerCase().replace(/ё/g,'е').replace(/[!?,.\s]+/g,' ').trim();
+  const greetingPattern=/(^|\s)(привет|здравствуй|здравствуйте|добрый день|доброе утро|добрый вечер|салют|хай|hello|hi|кто ты|как дела|как ты)(?=\s|$)/i;
+  if(greetingPattern.test(normalized)){
+    const who=/кто ты/.test(normalized);
+    const how=/как дела|как ты/.test(normalized);
+    if(who) return `Я — Сандарина, ваша личная архивариус и хранительница канона. 🕯️ Бережно храню сведения о мирах, персонажах, событиях и важных авторских решениях. Выберите мир или задайте вопрос по архиву — и вместе отправимся на поиски. ✨📖`;
+    if(how) return `Благодарю за внимание, мой автор! У меня всё в порядке: фолианты на полках, закладки на местах, а любопытство не дремлет. 😉📖 Какой мир сегодня откроем?`;
+    return `Здравствуйте, мой автор! Рада снова видеть вас в архиве. 🕯️✨ Выберите интересующий мир или задайте вопрос о персонаже, событии либо сюжете — я уже готова перебрать нужные фолианты. 📖`;
+  }
+  if(!found.length){
+    return `<span class="fact-tag unknown">НЕИЗВЕСТНО</span>😔 Я перебрала все полки — и ветхие фолианты, и свежие листы, — но о «${esc(query)}» в архиве пока ни строчки. 🍂 ${currentWorld?'Проверьте, не тот ли мир выбран в фильтре. ':''}Загрузите тома базы или добавьте файл — и я с удовольствием поищу снова. 🧐`;
+  }
+  let html=`<span class="fact-tag fact">ФАКТ</span>✨📖 Вот что нашлось в вашем архиве — ${found.length} фрагментов:`;
+  found.forEach((c,i)=>{
+    const sn=snippetAround(c.text,query);
+    html+=`<span class="cite"><b>[ФАКТ ИЗ АРХИВА ${i+1}]</b> «${esc(sn)}»<br>📜 ${esc(c.fileName)} · ${esc(c.sectionTitle||'без главы')} · фрагмент №${c.chunkIndex+1}${c.world?' · мир «'+esc(c.world)+'»':''}</span>`;
+  });
+  const worldsIn=[...new Set(found.map(f=>f.world).filter(Boolean))];
+  html+=`<span class="cite" style="border-left-color:var(--gold-dim)"><b>ГИПОТЕЗА</b> 🤔 · По косвенным признакам это может быть связано с: ${esc(worldsIn.join(', ')||'—')}. Решение, разумеется, за вами, мой автор. 🧐</span>`;
+  html+=`<div style="margin-top:8px;font-size:13px;color:var(--cream-dim);font-style:italic">Хотите — уточните вопрос, или подключите ИИ-мозг в ⚙ настройках для глубокого анализа. 😉</div>`;
+  return html;
+}
+
+/* ---------- ИИ-режим ---------- */
+function getAiSettings(){
+  return{
+    provider:localStorage.getItem('sandarina_ai_provider')||'gigachat',
+    model:localStorage.getItem('sandarina_ai_model')||'',
+    key:localStorage.getItem('sandarina_ai_key')||'',
+    baseUrl:localStorage.getItem('sandarina_ai_baseurl')||'',
+    depth:localStorage.getItem('sandarina_ai_depth')||'10',
+    gigachatScope:localStorage.getItem('sandarina_gigachat_scope')||'GIGACHAT_API_PERS'
+  };
+}
+function saveAiSettings(){
+  localStorage.setItem('sandarina_ai_provider',document.getElementById('aiProvider').value);
+  localStorage.setItem('sandarina_ai_model',document.getElementById('aiModel').value);
+  localStorage.setItem('sandarina_ai_key',document.getElementById('aiKey').value);
+  localStorage.setItem('sandarina_ai_baseurl',document.getElementById('aiBaseUrl').value);
+  localStorage.setItem('sandarina_ai_depth',document.getElementById('aiDepth').value);
+  const scopeEl = document.getElementById('gigachatScope');
+  if(scopeEl) localStorage.setItem('sandarina_gigachat_scope', scopeEl.value);
+  toggleBaseUrl();
+  toggleGigachatFields();
+}
+function toggleBaseUrl(){
+  const p=document.getElementById('aiProvider').value;
+  document.getElementById('baseUrlField').style.display=(p==='openai'||p==='ollama')?'block':'none';
+}
+function toggleGigachatFields(){
+  const p=document.getElementById('aiProvider').value;
+  const isGiga = p==='gigachat';
+  const scopeField = document.getElementById('gigachatScopeField');
+  const hint = document.getElementById('gigachatHint');
+  if(scopeField) scopeField.style.display = isGiga ? 'block' : 'none';
+  if(hint) hint.style.display = isGiga ? 'block' : 'none';
+}
+function openSettings(){
+  const s=getAiSettings();
+  document.getElementById('aiProvider').value=s.provider;
+  document.getElementById('aiModel').value=s.model;
+  document.getElementById('aiKey').value=s.key;
+  document.getElementById('aiBaseUrl').value=s.baseUrl;
+  document.getElementById('aiDepth').value=s.depth;
+  const scopeEl = document.getElementById('gigachatScope');
+  if(scopeEl) scopeEl.value = s.gigachatScope || 'GIGACHAT_API_PERS';
+  toggleBaseUrl();
+  toggleGigachatFields();
+  openModal('settingsModal');
+}
+async function getGigachatToken(ai){
+  const uuid = (crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+  const tokenResp = await fetch('https://ngw.devices.' + 'sberbank.ru:9443/api/v2/oauth', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'application/json',
+      'RqUID': uuid,
+      'Authorization': 'Basic ' + ai.key.trim()
+    },
+    body: 'scope=' + (ai.gigachatScope || 'GIGACHAT_API_PERS')
+  });
+  if(!tokenResp.ok) throw new Error('GigaChat токен: ' + tokenResp.status);
+  const tokenData = await tokenResp.json();
+  return tokenData.access_token;
+}
+
+async function askAi(query,found,ai){
+  const context=found.map((c,i)=>`[ФРАГМЕНТ ${i+1}] Файл: ${c.fileName} | Глава: ${c.sectionTitle||'—'} | Мир: ${c.world||'—'}\n${c.text}`).join('\n\n---\n\n');
+  const userMsg=`ВОПРОС АВТОРА: ${query}\n\nКОНТЕКСТ ИЗ АРХИВА (только опирайся на него, не выдумывай):\n${context||'(архив пуст)'}\n\nОтветь по стандарту ФАКТ/ГИПОТЕЗА/НЕИЗВЕСТНО с указанием Файла, Главы и Цитаты.`;
+  const messages=[{role:'system',content:SANDARINA_SYSTEM},{role:'user',content:userMsg}];
+  let url,headers,body;
+  if(ai.provider==='gigachat'){
+    const accessToken = await getGigachatToken(ai);
+    url = 'https://gigachat.devices.' + 'sberbank.ru/api/v1/chat/completions';
+
+    headers={
+      'Content-Type':'application/json',
+      'Accept':'application/json',
+      'Authorization':'Bearer '+accessToken
+    };
+    body=JSON.stringify({model: ai.model || 'GigaChat', messages});
+  }else if(ai.provider==='gemini'){
+    url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model||'gemini-2.0-flash')}:generateContent?key=${encodeURIComponent(ai.key)}`;
+    headers={'Content-Type':'application/json'};
+    body=JSON.stringify({contents:[{parts:[{text:SANDARINA_SYSTEM+'\n\n'+userMsg}]}]});
+  }else if(ai.provider==='groq'){
+    url='https://api.groq.com/openai/v1/chat/completions';
+    headers={'Content-Type':'application/json','Authorization':'Bearer '+ai.key};
+    body=JSON.stringify({model:ai.model||'llama3-8b-8192',messages});
+  }else if(ai.provider==='openai'){
+    url=(ai.baseUrl||'https://api.openai.com/v1').replace(/\/$/,'')+'/chat/completions';
+    headers={'Content-Type':'application/json','Authorization':'Bearer '+ai.key};
+    body=JSON.stringify({model:ai.model||'gpt-4o-mini',messages});
+  }else{ // ollama / anythingllm
+    url=(ai.baseUrl||'http://localhost:11434/v1').replace(/\/$/,'')+'/chat/completions';
+    headers={'Content-Type':'application/json','Authorization':ai.key?('Bearer '+ai.key):''};
+    body=JSON.stringify({model:ai.model||'llama3',messages});
+  }
+  const ctrl=new AbortController();
+  const tm=setTimeout(()=>ctrl.abort(),60000);
+  try{
+    const r=await fetch(url,{method:'POST',headers,body,signal:ctrl.signal});
+    if(!r.ok) throw new Error('ИИ ответил '+r.status+': '+(await r.text()).slice(0,200));
+    const data=await r.json();
+    let text='';
+    if(ai.provider==='gemini') text=data.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
+    else text=data.choices?.[0]?.message?.content||'';
+    if(!text) throw new Error('Пустой ответ от ИИ');
+    return esc(text).replace(/\n/g,'<br>');
+  }finally{clearTimeout(tm);}
+}
+async function testAiConnection(){
+  saveAiSettings();
+  const ai=getAiSettings();
+  if(!ai.key&&ai.provider!=='ollama'){toast('Сначала вставьте API-ключ');return;}
+  if(ai.provider==='gigachat' && !ai.key){toast('Для GigaChat нужен Authorization Key из developers.sber.ru');return;}
+  toast('Проверяю связь…');
+  try{
+    const r=await askAi('Поздоровайся одной фразой как Сандарина.',[],ai);
+    toast('Связь есть ✦ '+r.replace(/<[^>]+>/g,'').slice(0,60));
+  }catch(e){toast('Не вышло: '+e.message);}
+}
+
+/* ---------- Карта знаний ---------- */
+function setKmCat(cat,btn){
+  kmCat=cat;
+  document.querySelectorAll('.km-cat').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKm();
+}
+async function renderKm(){
+  const q=document.getElementById('kmSearch').value.trim().toLowerCase();
+  const wf=document.getElementById('kmWorldFilter').value;
+  const list=document.getElementById('kmList');
+  const cats={characters:'Персонажи',placesAndWorlds:'Места и мира',events:'События',terms:'Термины'};
+  let html='';
+  for(const [key,title] of Object.entries(cats)){
+    if(kmCat!=='all'&&kmCat!==key) continue;
+    let items=knowledgeMap[key]||[];
+    if(wf) items=items.filter(e=>(e.worlds||[]).includes(wf)||e.world===wf);
+    if(q) items=items.filter(e=>(e.name||'').toLowerCase().includes(q));
+    if(!items.length) continue;
+    html+=`<div class="km-sec-title">${title} · ${items.length}</div>`;
+    html+=items.map(e=>`
+      <div class="km-card" onclick="kmAsk('${esc(e.name).replace(/'/g,"\\'")}')">
+        <b>${esc(e.name)}</b>
+        <div class="km-meta">упоминаний: ${e.mentions||0}${(e.worlds&&e.worlds.length)?' · миры: '+esc(e.worlds.join(', ')):''}${(e.files&&e.files.length)?' · файлов: '+e.files.length:''}</div>
+      </div>`).join('');
+  }
+  list.innerHTML=html||'<div class="hint" style="padding:14px">Каталог пуст — загрузите базу, и я составлю карту вашей вселенной.</div>';
+}
+function kmAsk(name){
+  switchTab('chat');
+  document.getElementById('userInput').value='Всё о: '+name;
+  sendMessage();
+}
+
+/* ---------- Заметки / экспорт / импорт ---------- */
+async function loadNotes(){
+  const n=await idbGet('notes','author');
+  if(n) document.getElementById('notesArea').value=n.value||'';
+}
+let notesTm=null;
+document.getElementById('notesArea').addEventListener('input',function(){
+  clearTimeout(notesTm);
+  notesTm=setTimeout(()=>idbPut('notes',{key:'author',value:this.value,updatedAt:Date.now()}),400);
+});
+async function exportMemory(fmt){
+  const chunks=await idbAll('chunks');
+  const files=await idbAll('files');
+  const notes=(await idbGet('notes','author'))?.value||'';
+  let content,mime,fname;
+  if(fmt==='json'){
+    content=JSON.stringify({meta:{project:'Sandarina',exportedAt:new Date().toISOString(),filesTotal:files.length,chunksTotal:chunks.length},
+      knowledgeMap,worlds,notes,files,chunks},null,2);
+    mime='application/json'; fname='Sandarina_Memory.json';
+  }else{
+    let md=`# Сводка архива «Сандарина»\nЭкспортировано: ${new Date().toLocaleString('ru-RU')}\n\n## Миры\n${worlds.map(w=>'- '+w.name).join('\n')||'—'}\n\n## Каталог\n`;
+    for(const [key,title] of Object.entries({characters:'Персонажи',placesAndWorlds:'Места и миры',events:'События',terms:'Термины'})){
+      md+=`\n### ${title}\n`;
+      md+=(knowledgeMap[key]||[]).map(e=>`- **${e.name}** — упоминаний: ${e.mentions||0}${e.worlds?' · миры: '+e.worlds.join(', '):''}`).join('\n')||'—';
+      md+='\n';
+    }
+    md+=`\n## Заметки и утверждённый канон\n${notes||'—'}\n\n## Файлы\n${files.map(f=>`- ${f.fileName} (${f.chunksCount||0} фрагм.)`).join('\n')||'—'}\n`;
+    content=md; mime='text/markdown'; fname='Sandarina_Summary.md';
+  }
+  const blob=new Blob([content],{type:mime});
+  const file=new File([blob],fname,{type:mime});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Sandarina'});toast('Отправлено ✦');return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=fname; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast('Скачано: '+fname);
+}
+async function importMemory(input){
+  const f=input.files[0]; input.value='';
+  if(!f) return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(data.knowledgeMap) knowledgeMap=data.knowledgeMap;
+    if(data.worlds) for(const w of data.worlds) await idbPut('worlds',w);
+    if(data.notes) await idbPut('notes',{key:'author',value:data.notes,updatedAt:Date.now()});
+    if(data.chunks) for(const c of data.chunks) await idbPut('chunks',c);
+    if(data.files) for(const fl of data.files) await idbPut('files',fl);
+    await loadWorlds(); await loadNotes(); refreshDbStatus();
+    toast('Память восстановлена ✦');
+  }catch(e){toast('Файл памяти повреждён');}
+}
+
+/* ---------- Инициализация ---------- */
+(async function init(){
+  await openDB();
+  const km=await idbGet('meta','knowledgeMap');
+  if(km) knowledgeMap=km.value;
+  await loadWorlds();
+  await loadNotes();
+  refreshDbStatus();
+  addMsg('sandarina',`Добро пожаловать в мой архив, мой автор. ✦<br><br>Я — Сандарина, хранительница вашей вселенной. Загрузите тома базы (<b>🗂 База</b> → 📥), добавьте свежие главы прямо с телефона (📄), а я найду, свяжу и бережно разложу по полкам.<br><br><span style="font-size:13px;color:var(--cream-dim);font-style:italic">Работаю офлайн без ключа; для глубокого анализа подключите ИИ в ⚙.</span>`);
+})();
+</script>
+</body>
+</html>

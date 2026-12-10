@@ -1,0 +1,11 @@
+{
+  "appId": "com.folkly.sandarina",
+  "appName": "Сандарина",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
