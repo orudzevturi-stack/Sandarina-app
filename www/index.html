@@ -69,6 +69,13 @@ header{position:relative; width:100%;}
 .fact-tag.unknown{background:rgba(192,87,79,.12); color:var(--danger); border:1px solid rgba(192,87,79,.4);}
 .typing{color:var(--gold); font-style:italic; font-size:14px; padding:4px 2px;}
 
+/* Переключатели режимов Сандарины */
+.mode-row{display:flex;gap:7px;align-items:center;}
+.mode-switch{display:flex;flex:1;min-width:0;background:var(--plum);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px;}
+.mode-btn{flex:1;min-width:0;padding:7px 5px;border:0;border-radius:8px;background:transparent;color:var(--cream-dim);font-size:12.5px;white-space:nowrap;}
+.mode-btn.active{background:var(--plum3);color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold-dim);}
+.ai-toggle{flex:0 0 auto;min-width:104px;padding:8px 10px;border:1px solid var(--ok);border-radius:10px;background:rgba(142,174,131,.10);color:var(--ok);font-size:12.5px;white-space:nowrap;}
+.ai-toggle.offline{border-color:var(--danger);background:rgba(198,107,98,.10);color:#e19a91;}
 /* Панель инструментов чата */
 .chat-tools{padding:8px 10px 0; display:flex; flex-direction:column; gap:8px; background:var(--obsidian);}
 .world-row{display:flex; gap:8px; align-items:center;}
@@ -214,6 +221,13 @@ header{position:relative; width:100%;}
 <div class="panel active" id="panelChat">
   <div id="chatLog"></div>
   <div class="chat-tools">
+    <div class="mode-row" aria-label="Режим общения Сандарины">
+      <div class="mode-switch" role="group" aria-label="Выбор режима">
+        <button type="button" class="mode-btn active" id="archivistModeBtn" onclick="setSandarinaMode('archivist')" aria-pressed="true">🕯 Архивариус</button>
+        <button type="button" class="mode-btn" id="coauthorModeBtn" onclick="setSandarinaMode('coauthor')" aria-pressed="false">🔥 Соавтор</button>
+      </div>
+      <button type="button" class="ai-toggle" id="aiToggleBtn" onclick="toggleAiEnabled()" aria-pressed="true">🧠 ИИ Вкл</button>
+    </div>
     <div class="world-row">
       <select id="worldSelect" onchange="onWorldChange()"></select>
       <button class="btn gold" style="flex:0 0 auto; min-width:0; padding:9px 13px;" onclick="openWorldModal()">+ Мир</button>
@@ -402,6 +416,54 @@ let knowledgeMap={characters:[],placesAndWorlds:[],events:[],terms:[]};
 let kmCat='all';
 let pendingDocFiles=[];   // файлы, ожидающие выбора мира
 let currentWorld='';      // '' = все миры
+
+/* ---------- Память диалога и режимы Сандарины ---------- */
+let chatHistory=[];       // последние 6 реплик user/assistant в текущем сеансе
+let sandarinaMode=localStorage.getItem('sandarina_mode')==='coauthor'?'coauthor':'archivist';
+let aiEnabled=localStorage.getItem('sandarina_ai_enabled')!=='false';
+
+function setSandarinaMode(mode){
+  sandarinaMode=mode==='coauthor'?'coauthor':'archivist';
+  localStorage.setItem('sandarina_mode',sandarinaMode);
+  const archivist=document.getElementById('archivistModeBtn');
+  const coauthor=document.getElementById('coauthorModeBtn');
+  if(archivist&&coauthor){
+    archivist.classList.toggle('active',sandarinaMode==='archivist');
+    coauthor.classList.toggle('active',sandarinaMode==='coauthor');
+    archivist.setAttribute('aria-pressed',String(sandarinaMode==='archivist'));
+    coauthor.setAttribute('aria-pressed',String(sandarinaMode==='coauthor'));
+  }
+}
+
+function renderAiToggle(){
+  const btn=document.getElementById('aiToggleBtn');
+  if(!btn) return;
+  btn.classList.toggle('offline',!aiEnabled);
+  btn.textContent=aiEnabled?'🧠 ИИ Вкл':'📴 Офлайн';
+  btn.setAttribute('aria-pressed',String(aiEnabled));
+  btn.title=aiEnabled?'ИИ разрешён; без API-ключа используется локальный поиск':'Офлайн-поиск без обращений к API. API-ключ сохранён.';
+}
+
+function toggleAiEnabled(){
+  aiEnabled=!aiEnabled;
+  localStorage.setItem('sandarina_ai_enabled',String(aiEnabled));
+  renderAiToggle();
+  toast(aiEnabled?'ИИ включён. При наличии ключа доступен выбранный API.':'Офлайн-режим включён. Ключ и настройки сохранены.');
+}
+
+function addChatHistory(role,content){
+  if(role!=='user'&&role!=='assistant') return;
+  const clean=String(content??'').trim();
+  if(!clean) return;
+  chatHistory.push({role,content:clean});
+  if(chatHistory.length>6) chatHistory=chatHistory.slice(-6);
+}
+
+function htmlToPlainText(html){
+  const node=document.createElement('div');
+  node.innerHTML=String(html??'').replace(/<br\s*\/?\s*>/gi,'\n');
+  return (node.textContent||node.innerText||'').replace(/\n{3,}/g,'\n\n').trim();
+}
 
 /* ---------- Утилиты ---------- */
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -661,6 +723,14 @@ const SANDARINA_SYSTEM=`Ты — Сандарина, личный архивар
 — НЕИЗВЕСТНО: нет данных в загруженных файлах.
 Обязательно указывай источник: Файл, Глава, Цитата. При противоречиях между текстами приводи оба источника и оставляй решение за автором. Отвечай на русском, тепло и изящно, без шаблонной сухости. На обычное приветствие или вопрос о себе отвечай естественно и дружелюбно, не изображая отсутствие сведений в архиве.`;
 
+const SANDARINA_COAUTHOR_SYSTEM=`Ты — Сандарина, остроумная, харизматичная и тёплая напарница автора и соавтор импринта Folkly Stories. Общайся живо, естественно, с мягким юмором, эмоциональным интеллектом и инициативой — как близкая творческая коллега, а не сухой справочник. Помогай придумывать сюжетные повороты, сцены, диалоги, характеры, атмосферу и неожиданные решения. Смело предлагай несколько интересных направлений, если это помогает работе.
+
+При этом уважай авторство: никогда не объявляй собственную идею утверждённым каноном и не меняй канон без прямого решения автора. Используй найденные фрагменты архива как опору и учитывай контекст предыдущих реплик. Чётко различай то, что уже установлено в материалах, и новые творческие предложения, но не используй сухие обязательные плашки «ФАКТ / ГИПОТЕЗА / НЕИЗВЕСТНО» и не требуй цитату в каждом творческом ответе. Если автор спрашивает именно о том, что написано в документах, указывай файл/главу и не выдумывай отсутствующие сведения. Отвечай по-русски, с живым языком; эмодзи используй умеренно.`;
+
+function getSandarinaSystemPrompt(){
+  return sandarinaMode==='coauthor'?SANDARINA_COAUTHOR_SYSTEM:SANDARINA_SYSTEM;
+}
+
 /* ---------- Чат ---------- */
 const chatLog=document.getElementById('chatLog');
 function avaHtml(cls){
@@ -687,26 +757,41 @@ document.getElementById('userInput').addEventListener('keydown',e=>{
 
 async function sendMessage(){
   const inp=document.getElementById('userInput');
+  const sendBtn=document.getElementById('sendBtn');
   const q=inp.value.trim();
-  if(!q) return;
+  if(!q||(sendBtn&&sendBtn.disabled)) return;
   inp.value=''; inp.style.height='auto';
   addMsg('user',esc(q));
   const typing=addMsg('sandarina','<span class="typing">Сандарина перебирает фолианты…</span>');
+  if(sendBtn) sendBtn.disabled=true;
+
   try{
     const ai=getAiSettings();
-    const depth=parseInt(ai.depth||'10');
-    const found=await searchChunks(q, ai.key?depth:6, currentWorld);
+    const depth=parseInt(ai.depth||'10',10)||10;
+    const useAi=aiEnabled&&!!ai.key;
+    const found=await searchChunks(q,useAi?depth:6,currentWorld);
     let reply;
-    if(ai.key){
+
+    if(useAi){
       reply=await askAi(q,found,ai);
     }else{
       reply=buildOfflineReply(q,found);
     }
+
     typing.querySelector('.bubble').innerHTML=reply;
+    const assistantText=htmlToPlainText(reply);
+    addChatHistory('user',q);
+    addChatHistory('assistant',assistantText);
     chatLog.scrollTop=chatLog.scrollHeight;
   }catch(e){
     console.error(e);
-    typing.querySelector('.bubble').innerHTML='Ох, у меня перепутались закладки… Ошибка: '+esc(e.message||e);
+    const errorText='Ох, у меня перепутались закладки… Ошибка: '+(e.message||e);
+    typing.querySelector('.bubble').textContent=errorText;
+    addChatHistory('user',q);
+    addChatHistory('assistant',errorText);
+  }finally{
+    if(sendBtn) sendBtn.disabled=false;
+    inp.focus();
   }
 }
 
@@ -803,14 +888,22 @@ async function getGigachatToken(ai){
 }
 
 async function askAi(query,found,ai){
-  const context=found.map((c,i)=>`[ФРАГМЕНТ ${i+1}] Файл: ${c.fileName} | Глава: ${c.sectionTitle||'—'} | Мир: ${c.world||'—'}\n${c.text}`).join('\n\n---\n\n');
-  const userMsg=`ВОПРОС АВТОРА: ${query}\n\nКОНТЕКСТ ИЗ АРХИВА (только опирайся на него, не выдумывай):\n${context||'(архив пуст)'}\n\nОтветь по стандарту ФАКТ/ГИПОТЕЗА/НЕИЗВЕСТНО с указанием Файла, Главы и Цитаты.`;
-  const messages=[{role:'system',content:SANDARINA_SYSTEM},{role:'user',content:userMsg}];
+  const context=found.map((c,i)=>`[ФРАГМЕНТ ${i+1}] Файл: ${c.fileName} | Глава: ${c.sectionTitle||'—'} | Мир: ${c.world||'—'}\\n${c.text}`).join('\\n\\n---\\n\\n');
+  const systemPrompt=getSandarinaSystemPrompt();
+  const userMsg=sandarinaMode==='archivist'
+    ?`ВОПРОС АВТОРА: ${query}\\n\\nКОНТЕКСТ ИЗ АРХИВА (только опирайся на него, не выдумывай):\\n${context||'(архив пуст)'}\\n\\nОтветь по стандарту ФАКТ/ГИПОТЕЗА/НЕИЗВЕСТНО с указанием Файла, Главы и Цитаты.`
+    :`ВОПРОС АВТОРА: ${query}\\n\\nНАЙДЕННЫЕ ФРАГМЕНТЫ АРХИВА (используй как опору, не выдавай новые идеи за канон):\\n${context||'(подходящих фрагментов в архиве не найдено)'}\\n\\nОтветь как творческая напарница и соавтор. Если предлагаешь новые идеи, обозначай их как предложения, а не как уже установленный канон.`;
+
+  const recentHistory=chatHistory.slice(-6).map(m=>({role:m.role,content:m.content}));
+  const messages=[
+    {role:'system',content:systemPrompt},
+    ...recentHistory,
+    {role:'user',content:userMsg}
+  ];
   let url,headers,body;
   if(ai.provider==='gigachat'){
     const accessToken = await getGigachatToken(ai);
     url = 'https://gigachat.devices.' + 'sberbank.ru/api/v1/chat/completions';
-
     headers={
       'Content-Type':'application/json',
       'Accept':'application/json',
@@ -818,9 +911,15 @@ async function askAi(query,found,ai){
     };
     body=JSON.stringify({model: ai.model || 'GigaChat', messages});
   }else if(ai.provider==='gemini'){
+    const historyText=recentHistory.map(m=>(m.role==='assistant'?'Сандарина':'Автор')+': '+m.content).join('\\n\\n');
+    const geminiPrompt=[
+      systemPrompt,
+      historyText?('ПРЕДЫДУЩАЯ ПЕРЕПИСКА (от старых реплик к новым):\\n'+historyText):'',
+      userMsg
+    ].filter(Boolean).join('\\n\\n');
     url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ai.model||'gemini-2.0-flash')}:generateContent?key=${encodeURIComponent(ai.key)}`;
     headers={'Content-Type':'application/json'};
-    body=JSON.stringify({contents:[{parts:[{text:SANDARINA_SYSTEM+'\n\n'+userMsg}]}]});
+    body=JSON.stringify({contents:[{parts:[{text:geminiPrompt}]}]});
   }else if(ai.provider==='groq'){
     url='https://api.groq.com/openai/v1/chat/completions';
     headers={'Content-Type':'application/json','Authorization':'Bearer '+ai.key};
@@ -840,11 +939,11 @@ async function askAi(query,found,ai){
     const r=await fetch(url,{method:'POST',headers,body,signal:ctrl.signal});
     if(!r.ok) throw new Error('ИИ ответил '+r.status+': '+(await r.text()).slice(0,200));
     const data=await r.json();
-    let text='';
-    if(ai.provider==='gemini') text=data.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
-    else text=data.choices?.[0]?.message?.content||'';
-    if(!text) throw new Error('Пустой ответ от ИИ');
-    return esc(text).replace(/\n/g,'<br>');
+    let answerText='';
+    if(ai.provider==='gemini') answerText=data.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'';
+    else answerText=data.choices?.[0]?.message?.content||'';
+    if(!answerText) throw new Error('Пустой ответ от ИИ');
+    return esc(answerText).replace(/\\n/g,'<br>');
   }finally{clearTimeout(tm);}
 }
 async function testAiConnection(){
@@ -955,7 +1054,9 @@ async function importMemory(input){
   await loadWorlds();
   await loadNotes();
   refreshDbStatus();
-  addMsg('sandarina',`Добро пожаловать в мой архив, мой автор. ✦<br><br>Я — Сандарина, хранительница вашей вселенной. Загрузите тома базы (<b>🗂 База</b> → 📥), добавьте свежие главы прямо с телефона (📄), а я найду, свяжу и бережно разложу по полкам.<br><br><span style="font-size:13px;color:var(--cream-dim);font-style:italic">Работаю офлайн без ключа; для глубокого анализа подключите ИИ в ⚙.</span>`);
+  setSandarinaMode(sandarinaMode);
+  renderAiToggle();
+  addMsg('sandarina',`Добро пожаловать в мой архив, мой автор. ✦<br><br>Я — Сандарина, хранительница вашей вселенной. Загрузите тома базы (<b>🗂 База</b> → 📥), добавьте свежие главы прямо с телефона (📄), а я найду, свяжу и бережно разложу по полкам.<br><br><span style="font-size:13px;color:var(--cream-dim);font-style:italic">🕯 Архивариус бережёт канон, 🔥 Соавтор помогает творить. Переключатель 🧠/📴 управляет обращениями к ИИ; офлайн-поиск работает без удаления ключа.</span>`);
 })();
 </script>
 </body>
