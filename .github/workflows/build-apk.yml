@@ -30,8 +30,25 @@ jobs:
           npx cap sync android
           find android/app/src/main/res -name "ic_launcher*.png" -exec cp www/assets/sandarina-icon.png {} \; || true
           mkdir -p android/app/src/main/res/xml
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<network-security-config><base-config cleartextTrafficPermitted="true"><trust-anchors><certificates src="system"/><certificates src="user"/></trust-anchors></base-config></network-security-config>\n' > android/app/src/main/res/xml/network_security_config.xml
-          sed -i 's/<application/<application android:networkSecurityConfig="@xml\/network_security_config"/' android/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > android/app/src/main/res/xml/network_security_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true">
+                  <trust-anchors>
+                      <certificates src="system" />
+                      <certificates src="user" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          EOF
+          python3 -c '
+          import re
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          s = re.sub(r"\s*android:networkSecurityConfig=\"[^\"]*\"", "", s)
+          s = s.replace("<application", "<application android:networkSecurityConfig=\"@xml/network_security_config\"", 1)
+          open(p, "w").write(s)
+          '
 
       - name: Build Debug APK
         run: |
